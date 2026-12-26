@@ -2,10 +2,12 @@
 
 import { useState, useEffect } from "react"
 import Link from "next/link"
-import { Heart, Flower2, X, Sparkles, ArrowRight, Calendar, Snowflake } from "lucide-react"
-import { christmasMenuDetails, christmasMenuPricing } from "@/lib/christmas-menu-data"
+import { Heart, Flower2, X, Sparkles, ArrowRight, Calendar, Snowflake, PartyPopper } from "lucide-react"
+import { christmasMenuPricing } from "@/lib/christmas-menu-data"
+import { newYearMenu } from "@/lib/festive-menus-data"
+import { getFestivePhase, newYearCountdown } from "@/lib/festive-season"
 
-type PromoType = "valentines" | "mothers" | "christmas" | null
+type PromoType = "valentines" | "mothers" | "christmas" | "new-year" | null
 
 export function PromoBanner() {
   const [dismissed, setDismissed] = useState(true) // Start hidden to prevent flash
@@ -53,11 +55,14 @@ export function PromoBanner() {
         } else {
           setTimeLeft("Last chance!")
         }
-      } else if (now <= christmasMenuDetails.showUntil) {
-        setPromoType("christmas")
-        setTimeLeft(now.getMonth() === 11 ? "Book while tables last" : "Now taking bookings")
       } else {
-        setPromoType(null)
+        const phase = getFestivePhase(now)
+        setPromoType(phase)
+        if (phase === "christmas") {
+          setTimeLeft(now.getMonth() === 11 ? "Book while tables last" : "Now taking bookings")
+        } else if (phase === "new-year") {
+          setTimeLeft(newYearCountdown(now))
+        }
       }
     }
 
@@ -79,6 +84,7 @@ export function PromoBanner() {
 
   const isValentines = promoType === "valentines"
   const isChristmas = promoType === "christmas"
+  const isNewYear = promoType === "new-year"
 
   return (
     <>
@@ -110,7 +116,9 @@ export function PromoBanner() {
 
       <div 
         className={`relative overflow-hidden ${
-          isChristmas
+          isNewYear
+            ? "bg-gradient-to-r from-[#082a20] via-[#0f3b2e] to-[#082a20]"
+            : isChristmas
             ? "bg-gradient-to-r from-[#5c0f1a] via-[#0f3b2e] to-[#5c0f1a]"
             : isValentines 
             ? "bg-gradient-to-r from-rose-600 via-pink-500 to-rose-600" 
@@ -129,7 +137,9 @@ export function PromoBanner() {
                 animationDelay: `${i * 0.3}s`,
               }}
             >
-              {isChristmas ? (
+              {isNewYear ? (
+                <Sparkles className="w-4 h-4 text-amber-200" />
+              ) : isChristmas ? (
                 <Snowflake className="w-4 h-4 text-amber-200" />
               ) : isValentines ? (
                 <Heart className="w-4 h-4 text-white fill-white" />
@@ -153,7 +163,9 @@ export function PromoBanner() {
           <div className="max-w-7xl mx-auto flex items-center justify-center gap-2 sm:gap-4">
             {/* Icon */}
             <div className="flex-shrink-0 animate-pulse-scale">
-              {isChristmas ? (
+              {isNewYear ? (
+                <PartyPopper className="w-5 h-5 sm:w-6 sm:h-6 text-amber-200" />
+              ) : isChristmas ? (
                 <Snowflake className="w-5 h-5 sm:w-6 sm:h-6 text-amber-200" />
               ) : isValentines ? (
                 <Heart className="w-5 h-5 sm:w-6 sm:h-6 text-white fill-white/80" />
@@ -166,12 +178,14 @@ export function PromoBanner() {
             <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-white text-center">
               {/* Mobile: Compact text */}
               <span className="font-bold text-sm sm:text-base sm:hidden">
-                {isChristmas ? "Christmas Menu" : isValentines ? "Valentine's Day Menu" : "Mother's Day Menu"}
+                {isNewYear ? "New Year's Eve" : isChristmas ? "Christmas Menu" : isValentines ? "Valentine's Day Menu" : "Mother's Day Menu"}
               </span>
               
               {/* Desktop: Full text */}
               <span className="font-bold text-sm sm:text-base hidden sm:inline">
-                {isChristmas
+                {isNewYear
+                  ? "Still taking bookings for New Year's Eve"
+                  : isChristmas
                   ? "Christmas Carte"
                   : isValentines 
                   ? "Valentine's Day Special Menu" 
@@ -179,7 +193,9 @@ export function PromoBanner() {
               </span>
               
               <span className="text-white/90 text-xs sm:text-sm hidden xs:inline">
-                {isChristmas
+                {isNewYear
+                  ? `— three courses £${newYearMenu.price}. See the year out with us`
+                  : isChristmas
                   ? `— two courses from £${christmasMenuPricing.lunch.twoCourse}. Book your party table`
                   : isValentines 
                   ? "— Book your romantic dinner!" 
@@ -195,11 +211,11 @@ export function PromoBanner() {
 
             {/* CTA Button */}
             <Link 
-              href={isChristmas ? "/menu/christmas" : isValentines ? "/menu/valentines-day" : "/menu/mothers-day"}
+              href={isNewYear ? "/menu/new-year" : isChristmas ? "/menu/christmas" : isValentines ? "/menu/valentines-day" : "/menu/mothers-day"}
               className="flex-shrink-0 group flex items-center gap-1 bg-white text-sm font-semibold px-3 py-1.5 sm:px-4 sm:py-2 rounded-full hover:scale-105 transition-all duration-300 shadow-lg"
-              style={{ color: isChristmas ? "#7f1d1d" : isValentines ? "#e11d48" : "#d946ef" }}
+              style={{ color: isNewYear ? "#0f3b2e" : isChristmas ? "#7f1d1d" : isValentines ? "#e11d48" : "#d946ef" }}
             >
-              <span className="hidden xs:inline">View Menu</span>
+              <span className="hidden xs:inline">{isNewYear ? "Book now" : "View Menu"}</span>
               <span className="xs:hidden">Book</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
             </Link>
